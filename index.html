@@ -26,7 +26,7 @@ const CLASSES=['SPM BIO 2027','SPM BIO 2028','SPM BIO 2029','SPM BIO 2030'];
 const BASE='https://raw.githubusercontent.com/ruijinyow/spm-bio-diagrams/main/Diagram/';
 const API='https://script.google.com/macros/s/AKfycby8ftbmoTERsMGMbSH7mpT8cM1cK1G12hSyo1LRn4LZTUuyyxjXANF5YY6gCV04pJ7V/exec';
 const app=document.getElementById('app'),zoom=document.getElementById('zoom');
-let student=null,chapter='',set=[],i=0,answers=[],retry=false,wrongOnly=true,status='';
+let student=null,chapter='',set=[],i=0,answers=[],retry=false,wrongOnly=true,status='',manualUrl='';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const src=q=>q.s.replace(/_BIO1$/,''),num=q=>q.n.replace(/^Q/i,''),id=q=>src(q)+' Q'+num(q);
 const right=(q,c)=>q.a.split('/').includes(c);
@@ -65,22 +65,26 @@ function question(){
 }
 const wrong=()=>set.filter((q,n)=>!right(q,answers[n]));
 function finish(){
- if(retry){status='Retry round: not sent to your teacher';results();return}
+ if(retry){status='Retry round: not sent to your teacher';manualUrl='';results();return}
  send();results();
 }
 function send(){
- const params=new URLSearchParams({...student,chapter,score:set.length-wrong().length,total:set.length,missedQuestions:wrong().map(id).join(', ')});
- const finalUrl=API+'?'+params.toString();
- const iframe=document.createElement('iframe');
- iframe.style.display='none';
- iframe.src=finalUrl;
- document.body.appendChild(iframe);
+ const data={...student,chapter,score:set.length-wrong().length,total:set.length,missedQuestions:wrong().map(id).join(', ')};
+ manualUrl=API+'?'+new URLSearchParams(data).toString();
+ if(!document.querySelector('iframe[name="hidden_grade_frame"]')){
+  const frame=document.createElement('iframe');frame.name='hidden_grade_frame';frame.style.display='none';document.body.appendChild(frame);
+ }
+ const form=document.createElement('form');form.method='GET';form.target='hidden_grade_frame';form.action=API;
+ for(const [k,v] of Object.entries(data)){
+  const input=document.createElement('input');input.type='hidden';input.name=k;input.value=v;form.appendChild(input);
+ }
+ document.body.appendChild(form);form.submit();form.remove();
  status='Grade Saved!';
 }
 function results(){
  const w=wrong().length,sc=set.length-w;
  const items=set.map((q,n)=>[q,answers[n]]).filter(([q,c])=>!wrongOnly||!right(q,c));
- show(`<h1>${esc(chapter)}</h1><p class="score">${sc}/${set.length}</p><p>${Math.round(sc/set.length*100)}%</p><p class="badge" id="badge" role="status">${status}</p>
+ show(`<h1>${esc(chapter)}</h1><p class="score">${sc}/${set.length}</p><p>${Math.round(sc/set.length*100)}%</p><p class="badge" id="badge" role="status">${status}</p>${manualUrl?`<p><a class="badge" style="color:inherit" href="${esc(manualUrl)}" target="_blank" rel="noopener">Submit Grade Manually</a></p>`:''}
  ${w?'<button class="go" id="rw">Retry wrong questions</button>':''}<button id="top">Choose another topic</button>
  <h2>Review your answers</h2><button id="tg">${wrongOnly?'Showing mistakes only. Show all':'Showing all. Show mistakes only'}</button>
  ${items.length?'':'<p>No mistakes. Well done.</p>'}${items.map(([q,c])=>`<div class="card">${head(q)}${q.o.map(([k,t])=>`<p class="card ${right(q,k)?'ok':k===c?'no':''}">${k}. ${esc(t)}${k===c?' (your answer)':''}${right(q,k)?' ✓ correct':''}</p>`).join('')}<p>${esc(q.e)}</p></div>`).join('')}`);
