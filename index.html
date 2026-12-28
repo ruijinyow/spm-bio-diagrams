@@ -11,6 +11,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .go{background:var(--brand);color:var(--on);text-align:center;font-weight:700;border:0}.go:disabled{opacity:.45}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}.grid button{margin:0;border-left:6px solid var(--brand)}
 small,.mute{color:var(--mute)}
+.sel{background:#dbeafe;border:2px solid #2563eb;color:#10264f;font-weight:600}
 .ok{background:var(--okbg);border-color:var(--ok);color:var(--ok);font-weight:600}.no{background:var(--nobg);border-color:var(--no);color:var(--no);font-weight:600}
 button.ok:disabled,button.no:disabled{opacity:1}
 .dia{display:block;max-width:100%;max-height:340px;margin:8px auto;background:#fff;border-radius:8px;cursor:zoom-in}
@@ -47,21 +48,19 @@ function menu(){
  show(h);
  app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{chapter=b.dataset.c;start(BANK.filter(q=>q.c===chapter),false)});
 }
-function start(list,isRetry){set=list;retry=isRetry;i=0;answers=[];wrongOnly=true;question()}
+function start(list,isRetry){set=list;retry=isRetry;i=0;answers=[];wrongOnly=false;question()}
 function head(q){return `<small>${esc(src(q))} - Q${esc(num(q))}</small>${img(q)}<p class="q">${esc(q.q)}</p>`}
 function question(){
- const q=set[i];
- show(`<button id="back">Back to topics</button><p class="mute">${esc(chapter)}: question ${i+1} of ${set.length}${retry?' (retry)':''}</p><div class="card">${head(q)}${q.o.map(([k,t])=>`<button class="opt" data-k="${k}">${k}. ${esc(t)}</button>`).join('')}<div id="fb" aria-live="polite"></div></div>`);
+ const q=set[i],last=i===set.length-1;
+ show(`<button id="back">Back to topics</button><p class="mute">${esc(chapter)}: question ${i+1} of ${set.length}${retry?' (retry)':''}</p><div class="card">${head(q)}${q.o.map(([k,t])=>`<button class="opt${answers[i]===k?' sel':''}" data-k="${k}" aria-pressed="${answers[i]===k}">${k}. ${esc(t)}</button>`).join('')}</div>${i?'<button id="prev">Previous</button>':''}<button class="go" id="next"${answers[i]?'':' disabled'}>${last?'See Results':'Next Question'}</button>`);
  document.getElementById('back').onclick=menu;
+ const next=document.getElementById('next'),prev=document.getElementById('prev');
  app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
-  const c=b.dataset.k,good=right(q,c);answers[i]=c;
-  app.querySelectorAll('.opt').forEach(o=>{o.disabled=true;if(right(q,o.dataset.k))o.classList.add('ok')});
-  if(!good)b.classList.add('no');
-  const fb=document.getElementById('fb');
-  fb.innerHTML=`<p class="${good?'ok':'no'} card">${good?'Correct.':'Not correct.'} Correct answer: ${q.a.replace('/',' or ')}</p><p>${esc(q.e)}</p><button class="go">${i+1<set.length?'Next question':'See results'}</button>`;
-  fb.querySelector('button').onclick=()=>{if(++i<set.length)question();else finish()};
-  fb.scrollIntoView({block:'nearest'});
+  answers[i]=b.dataset.k;next.disabled=false;
+  app.querySelectorAll('.opt').forEach(o=>{o.classList.toggle('sel',o===b);o.setAttribute('aria-pressed',o===b)});
  });
+ next.onclick=()=>{if(last)finish();else{i++;question()}};
+ if(prev)prev.onclick=()=>{i--;question()};
 }
 const wrong=()=>set.filter((q,n)=>!right(q,answers[n]));
 function finish(){
@@ -85,11 +84,11 @@ function results(){
  const w=wrong().length,sc=set.length-w;
  const items=set.map((q,n)=>[q,answers[n]]).filter(([q,c])=>!wrongOnly||!right(q,c));
  show(`<h1>${esc(chapter)}</h1><p class="score">${sc}/${set.length}</p><p>${Math.round(sc/set.length*100)}%</p><p class="badge" id="badge" role="status">${status}</p>${manualUrl?`<p><a class="badge" style="color:inherit" href="${esc(manualUrl)}" target="_blank" rel="noopener">Submit Grade Manually</a></p>`:''}
- ${w?'<button class="go" id="rw">Retry wrong questions</button>':''}<button id="top">Choose another topic</button>
- <h2>Review your answers</h2><button id="tg">${wrongOnly?'Showing mistakes only. Show all':'Showing all. Show mistakes only'}</button>
- ${items.length?'':'<p>No mistakes. Well done.</p>'}${items.map(([q,c])=>`<div class="card">${head(q)}${q.o.map(([k,t])=>`<p class="card ${right(q,k)?'ok':k===c?'no':''}">${k}. ${esc(t)}${k===c?' (your answer)':''}${right(q,k)?' ✓ correct':''}</p>`).join('')}<p>${esc(q.e)}</p></div>`).join('')}`);
+ <h2>Checked Questions &amp; Answers</h2><button id="tg">${wrongOnly?'Showing mistakes only. Show all':'Showing all. Show mistakes only'}</button>
+ ${items.length?'':'<p>No mistakes. Well done.</p>'}${items.map(([q,c])=>`<div class="card">${head(q)}${q.o.map(([k,t])=>`<p class="card ${right(q,k)?'ok':k===c?'no':''}">${k}. ${esc(t)}${k===c?' (your answer)':''}${right(q,k)?' ✓ correct':''}</p>`).join('')}<p>${esc(q.e)}</p></div>`).join('')}
+ ${w?'<button class="go" id="rw">Retry wrong questions</button>':''}<button id="top">Choose another topic</button>`);
  document.getElementById('top').onclick=menu;
- document.getElementById('tg').onclick=()=>{wrongOnly=!wrongOnly;results()};
+ document.getElementById('tg').onclick=()=>{const y=scrollY;wrongOnly=!wrongOnly;results();scrollTo(0,y)};
  const r=document.getElementById('rw');if(r)r.onclick=()=>start(wrong(),true);
 }
 app.addEventListener('click',e=>{if(e.target.classList.contains('dia')){zoom.querySelector('img').src=e.target.src;zoom.className='';zoom.style.display='block'}});
