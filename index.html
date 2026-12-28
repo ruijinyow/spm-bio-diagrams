@@ -27,6 +27,7 @@ button.ok:disabled,button.no:disabled{opacity:1}
 // Published Google Sheet CSV (question bank)
 const CSV_URL='https://docs.google.com/spreadsheets/d/e/2PACX-1vR7fhvzHeeSfiASw25fh5reTtWZQHKEQk9-hF03titaivBcPUglX9Ss8BCSZuZaVAXjMkayCZXYA2W2/pub?gid=557222582&single=true&output=csv';
 let BANK=[];
+const ACCESS_CODE='BIOSPMYRJ';
 const CLASSES=['SPM BIO 2027','SPM BIO 2028','SPM BIO 2029','SPM BIO 2030'];
 const BASE='https://raw.githubusercontent.com/ruijinyow/spm-bio-diagrams/main/Diagram/';
 const API='https://script.google.com/macros/s/AKfycby8ftbmoTERsMGMbSH7mpT8cM1cK1G12hSyo1LRn4LZTUuyyxjXANF5YY6gCV04pJ7V/exec';
@@ -38,10 +39,11 @@ const right=(q,c)=>q.a.split('/').includes(c);
 const img=q=>q.d?`<img class="dia" alt="Diagram for ${esc(id(q))}. Tap to enlarge." src="${BASE+encodeURIComponent(src(q)+'_BIO1_Q'+num(q)+'.png')}" onerror="this.outerHTML='<p class=no>Diagram could not load. Check your connection.</p>'">`:'';
 function show(h){app.innerHTML=h;scrollTo(0,0)}
 function login(){
- show(`<h1>SPM Biology Paper 1 practice</h1><div class="card"><label for="n">Full name</label><input id="n" autocomplete="name"><label for="c">Class</label><select id="c"><option value="">Select your class</option>${CLASSES.map(c=>`<option>${c}</option>`).join('')}</select><p></p><button class="go" id="s" disabled>Start practising</button></div>`);
- const n=document.getElementById('n'),c=document.getElementById('c'),s=document.getElementById('s');
- n.oninput=c.onchange=()=>s.disabled=!(n.value.trim()&&c.value);
- s.onclick=()=>{student={name:n.value.trim(),studentClass:c.value};menu()};
+ show(`<h1>SPM Biology Paper 1 practice</h1><div class="card"><label for="n">Full name</label><input id="n" autocomplete="name"><label for="c">Class</label><select id="c"><option value="">Select your class</option>${CLASSES.map(c=>`<option>${c}</option>`).join('')}</select><label for="k">Class Access Code</label><input id="k" autocomplete="off" autocapitalize="characters"><p class="no card" id="err" role="alert" hidden>Invalid Class Access Code</p><p></p><button class="go" id="s" disabled>Start practising</button></div>`);
+ const n=document.getElementById('n'),c=document.getElementById('c'),k=document.getElementById('k'),err=document.getElementById('err'),s=document.getElementById('s');
+ n.oninput=c.onchange=k.oninput=()=>{err.hidden=true;s.disabled=!(n.value.trim()&&c.value&&k.value.trim())};
+ k.onkeydown=e=>{if(e.key==='Enter'&&!s.disabled)s.click()};
+ s.onclick=()=>{if(k.value.trim().toUpperCase()!==ACCESS_CODE){err.hidden=false;return}student={name:n.value.trim(),studentClass:c.value};menu()};
 }
 function menu(){
  let h=`<h1>Choose a topic</h1><p class="mute">${esc(student.name)}, ${student.studentClass}</p>`;
