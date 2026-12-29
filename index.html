@@ -13,6 +13,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 small,.mute{color:var(--mute)}
 .sel{background:#dbeafe;border:2px solid #2563eb;color:#10264f;font-weight:600}
 .spin{width:44px;height:44px;margin:48px auto 12px;border:5px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:r .8s linear infinite}@keyframes r{to{transform:rotate(360deg)}}
+.cover,.banner{display:block;border-radius:14px;box-shadow:0 3px 14px #0002;height:auto}
+.cover{max-width:100%;max-height:min(340px,40vh);width:auto;margin:0 auto 12px;object-fit:contain}
+.banner{width:100%;object-fit:contain;margin-bottom:12px}
 .ok{background:var(--okbg);border-color:var(--ok);color:var(--ok);font-weight:600}.no{background:var(--nobg);border-color:var(--no);color:var(--no);font-weight:600}
 button.ok:disabled,button.no:disabled{opacity:1}
 .dia{display:block;max-width:100%;max-height:340px;margin:8px auto;background:#fff;border-radius:8px;cursor:zoom-in}
@@ -37,16 +40,17 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const src=q=>q.s.replace(/_BIO1$/,''),num=q=>q.n.replace(/^Q/i,''),id=q=>src(q)+' Q'+num(q);
 const right=(q,c)=>q.a.split('/').includes(c);
 const img=q=>q.d?`<img class="dia" alt="Diagram for ${esc(id(q))}. Tap to enlarge." src="${BASE+encodeURIComponent(src(q)+'_BIO1_Q'+num(q)+'.png')}" onerror="this.outerHTML='<p class=no>Diagram could not load. Check your connection.</p>'">`:'';
-function show(h){app.innerHTML=h;scrollTo(0,0)}
+const IMG='https://raw.githubusercontent.com/ruijinyow/spm-bio-diagrams/main/Diagram/';
+function show(h){app.innerHTML=(student?`<img class="banner" src="${IMG}banner.png" alt="SPM Biology" onerror="this.remove()">`:'')+h;scrollTo(0,0)}
 function login(){
- show(`<h1>SPM Biology Paper 1 practice</h1><div class="card"><label for="n">Full name</label><input id="n" autocomplete="name"><label for="c">Class</label><select id="c"><option value="">Select your class</option>${CLASSES.map(c=>`<option>${c}</option>`).join('')}</select><label for="k">Class Access Code</label><input id="k" autocomplete="off" autocapitalize="characters"><p class="no card" id="err" role="alert" hidden>Invalid Class Access Code</p><p></p><button class="go" id="s" disabled>Start practising</button></div>`);
+ show(`<h1>SPM Biology Paper 1 practice</h1><img class="cover" src="${IMG}cover.png" alt="SPM Biology cover" onerror="this.remove()"><div class="card"><label for="n">Full name</label><input id="n" autocomplete="name"><label for="c">Class</label><select id="c"><option value="">Select your class</option>${CLASSES.map(c=>`<option>${c}</option>`).join('')}</select><label for="k">Class Access Code</label><input id="k" autocomplete="off" autocapitalize="characters"><p class="no card" id="err" role="alert" hidden>Invalid Class Access Code</p><p></p><button class="go" id="s" disabled>Start practising</button></div>`);
  const n=document.getElementById('n'),c=document.getElementById('c'),k=document.getElementById('k'),err=document.getElementById('err'),s=document.getElementById('s');
  n.oninput=c.onchange=k.oninput=()=>{err.hidden=true;s.disabled=!(n.value.trim()&&c.value&&k.value.trim())};
  k.onkeydown=e=>{if(e.key==='Enter'&&!s.disabled)s.click()};
  s.onclick=()=>{if(k.value.trim().toUpperCase()!==ACCESS_CODE){err.hidden=false;return}student={name:n.value.trim(),studentClass:c.value};menu()};
 }
 function menu(){
- let h=`<h1>Choose a topic</h1><p class="mute">${esc(student.name)}, ${student.studentClass}</p>`;
+ let h=`<h2>Choose a topic</h2><p class="mute">${esc(student.name)}, ${student.studentClass}</p>`;
  for(const f of ['Form 4','Form 5']){
   const ch=[...new Set(BANK.filter(q=>q.f===f).map(q=>q.c))].sort((a,b)=>parseFloat(a)-parseFloat(b));
   h+=`<h2>${f}</h2><div class="grid">`+ch.map(c=>{const k=BANK.filter(q=>q.c===c).length;return `<button data-c="${esc(c)}">${esc(c)}<br><small>${k} question${k>1?'s':''}</small></button>`}).join('')+'</div>';
